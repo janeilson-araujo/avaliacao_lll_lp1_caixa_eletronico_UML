@@ -1,8 +1,7 @@
 #include "Conta.h"
 
-#include <cmath>
+#include <iomanip>
 #include <iostream>
-#include <stdexcept>
 
 Conta::Conta(const std::string& numero, const std::string& titular)
     : numero(numero), titular(titular), saldo(0.0) {}
@@ -10,18 +9,15 @@ Conta::Conta(const std::string& numero, const std::string& titular)
 Conta::~Conta() {}
 
 void Conta::depositar(double valor) {
-    if (!std::isfinite(valor) || valor <= 0.0) {
-        throw std::invalid_argument("O valor do deposito deve ser positivo.");
+    if (valor > 0.0) {
+        saldo += valor;
     }
-
-    saldo += valor;
 }
 
 bool Conta::sacar(double valor) {
-    if (!std::isfinite(valor) || valor <= 0.0) {
+    if (valor <= 0.0) {
         return false;
     }
-
     saldo -= valor;
     return true;
 }
@@ -31,9 +27,10 @@ double Conta::consultarSaldo() const {
 }
 
 void Conta::exibirDados() const {
-    std::cout << "Numero: " << numero << '\n'
+    std::cout << std::fixed << std::setprecision(2)
+              << "Numero: " << numero << '\n'
               << "Titular: " << titular << '\n'
-              << "Saldo: " << saldo << '\n';
+              << "Saldo: R$ " << saldo << '\n';
 }
 
 ContaCorrente::ContaCorrente(
@@ -41,19 +38,12 @@ ContaCorrente::ContaCorrente(
     const std::string& titular,
     double limiteChequeEspecial
 )
-    : Conta(numero, titular), limiteChequeEspecial(limiteChequeEspecial) {
-    if (!std::isfinite(limiteChequeEspecial) || limiteChequeEspecial < 0.0) {
-        throw std::invalid_argument("O limite do cheque especial nao pode ser negativo.");
-    }
-}
+    : Conta(numero, titular), limiteChequeEspecial(limiteChequeEspecial) {}
 
 ContaCorrente::~ContaCorrente() {}
 
 bool ContaCorrente::sacar(double valor) {
-    if (!std::isfinite(valor) || valor <= 0.0) {
-        return false;
-    }
-    if (consultarSaldo() - valor < -limiteChequeEspecial) {
+    if (valor <= 0.0 || consultarSaldo() - valor < -limiteChequeEspecial) {
         return false;
     }
 
@@ -61,9 +51,8 @@ bool ContaCorrente::sacar(double valor) {
 }
 
 void ContaCorrente::exibirDados() const {
-    std::cout << "Tipo: Conta Corrente\n";
     Conta::exibirDados();
-    std::cout << "Limite do cheque especial: " << limiteChequeEspecial << '\n';
+    std::cout << "Limite do cheque especial: R$ " << limiteChequeEspecial << '\n';
 }
 
 ContaPoupanca::ContaPoupanca(
@@ -71,23 +60,16 @@ ContaPoupanca::ContaPoupanca(
     const std::string& titular,
     double taxaJuros
 )
-    : Conta(numero, titular), taxaJuros(taxaJuros) {
-    if (!std::isfinite(taxaJuros) || taxaJuros < 0.0) {
-        throw std::invalid_argument("A taxa de juros nao pode ser negativa.");
-    }
-}
+    : Conta(numero, titular), taxaJuros(taxaJuros) {}
 
 ContaPoupanca::~ContaPoupanca() {}
 
 void ContaPoupanca::aplicarJuros() {
-    const double juros = consultarSaldo() * taxaJuros;
-    if (juros > 0.0) {
-        depositar(juros);
-    }
+    depositar(consultarSaldo() * taxaJuros);
 }
 
 bool ContaPoupanca::sacar(double valor) {
-    if (!std::isfinite(valor) || valor <= 0.0 || valor > consultarSaldo()) {
+    if (valor <= 0.0 || valor > consultarSaldo()) {
         return false;
     }
 
@@ -95,7 +77,6 @@ bool ContaPoupanca::sacar(double valor) {
 }
 
 void ContaPoupanca::exibirDados() const {
-    std::cout << "Tipo: Conta Poupanca\n";
     Conta::exibirDados();
-    std::cout << "Taxa de juros: " << taxaJuros << '\n';
+    std::cout << "Taxa de juros: " << taxaJuros * 100.0 << "%\n";
 }

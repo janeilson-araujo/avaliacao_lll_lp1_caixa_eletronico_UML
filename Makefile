@@ -1,33 +1,13 @@
-CXX      = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -pedantic
+CXX = g++
+CXXFLAGS = -Wall -Wextra -std=c++17
 
-FONTES   = main.cpp Conta.cpp
-OBJETOS  = $(FONTES:.cpp=.o)
+all:
+	$(CXX) $(CXXFLAGS) main.cpp Conta.cpp -o caixa
 
-ifeq ($(OS),Windows_NT)
-    EXECUTAVEL = caixa.exe
-else
-    EXECUTAVEL = caixa
-endif
-
-ifeq ($(shell echo $$0),$$0)
-    APAGAR = del /Q /F
-else
-    APAGAR = rm -f
-endif
-
-all: $(EXECUTAVEL)
-
-$(EXECUTAVEL): $(OBJETOS)
-	$(CXX) $(CXXFLAGS) $(OBJETOS) -o $(EXECUTAVEL)
-
-%.o: %.cpp Conta.h
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-run: $(EXECUTAVEL)
-	./$(EXECUTAVEL)
+run: all
+	./caixa
 
 clean:
-	-$(APAGAR) $(OBJETOS) $(EXECUTAVEL)
+	rm -f caixa caixa.exe
 
 .PHONY: all run clean
