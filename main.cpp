@@ -1,7 +1,7 @@
-#include "ContaCorrente.h"
-#include "ContaPoupanca.h"
+#include "Conta.h"
 
 #include <cmath>
+#include <iomanip>
 #include <iostream>
 #include <memory>
 #include <sstream>
@@ -9,6 +9,14 @@
 #include <vector>
 
 namespace {
+
+struct ContaCadastrada {
+    std::string numero;
+    std::unique_ptr<Conta> conta;
+};
+
+using Contas = std::vector<ContaCadastrada>;
+using Historico = std::vector<std::string>;
 
 bool lerInteiro(const std::string& mensagem, int& valor) {
     while (true) {
@@ -63,6 +71,20 @@ bool lerTexto(const std::string& mensagem, std::string& texto) {
     }
 }
 
+std::string formatarValor(double valor) {
+    std::ostringstream saida;
+    saida << std::fixed << std::setprecision(2) << valor;
+    return saida.str();
+}
+
+void registrar(
+    Historico& historico,
+    const std::string& numero,
+    const std::string& descricao
+) {
+    historico.push_back("Conta " + numero + ": " + descricao);
+}
+
 void exibirMenu() {
     std::cout << "\n=== Caixa Eletronico ===\n"
               << "1. Cadastrar conta corrente\n"
@@ -71,50 +93,54 @@ void exibirMenu() {
               << "4. Sacar\n"
               << "5. Consultar saldo\n"
               << "6. Aplicar juros na poupanca\n"
-              << "7. Exibir historico\n"
+              << "7. Exibir historico de transacoes\n"
               << "8. Exibir dados da conta\n"
               << "0. Sair\n";
 }
 
-void listarContas(const std::vector<std::unique_ptr<Conta>>& contas) {
-    std::cout << "\nContas cadastradas:\n";
-    for (std::size_t indice = 0; indice < contas.size(); ++indice) {
-        std::cout << indice + 1 << ". "
-                  << contas[indice]->consultarNumero() << " - "
-                  << contas[indice]->consultarTitular() << '\n';
+void exibirHistorico(const Historico& historico) {
+    if (historico.empty()) {
+        std::cout << "Nenhuma transacao registrada.\n";
+        return;
+    }
+
+    std::cout << "\nHistorico de transacoes:\n";
+    for (std::size_t indice = 0; indice < historico.size(); ++indice) {
+        std::cout << indice + 1 << ". " << historico[indice] << '\n';
     }
 }
 
-Conta* selecionarConta(const std::vector<std::unique_ptr<Conta>>& contas) {
+ContaCadastrada* selecionarConta(Contas& contas) {
     if (contas.empty()) {
         std::cout << "Nenhuma conta cadastrada.\n";
         return nullptr;
     }
 
-    listarContas(contas);
+    std::cout << "\nContas cadastradas:\n";
+    for (std::size_t indice = 0; indice < contas.size(); ++indice) {
+        std::cout << indice + 1 << ". " << contas[indice].numero << '\n';
+    }
+
     int escolha;
-    while (lerInteiro("Selecione o numero da conta: ", escolha)) {
+    while (lerInteiro("Selecione a conta: ", escolha)) {
         if (escolha >= 1 && static_cast<std::size_t>(escolha) <= contas.size()) {
-            return contas[static_cast<std::size_t>(escolha - 1)].get();
+            return &contas[static_cast<std::size_t>(escolha - 1)];
         }
         std::cout << "Conta inexistente. Tente novamente.\n";
     }
     return nullptr;
 }
 
-bool numeroJaCadastrado(
-    const std::vector<std::unique_ptr<Conta>>& contas,
-    const std::string& numero
-) {
-    for (const std::unique_ptr<Conta>& conta : contas) {
-        if (conta->consultarNumero() == numero) {
+bool numeroJaCadastrado(const Contas& contas, const std::string& numero) {
+    for (const ContaCadastrada& cadastrada : contas) {
+        if (cadastrada.numero == numero) {
             return true;
         }
     }
     return false;
 }
 
-bool cadastrarContaCorrente(std::vector<std::unique_ptr<Conta>>& contas) {
+bool cadastrarContaCorrente(Contas& contas, Historico& historico) {
     std::string numero;
     std::string titular;
     double limite;
@@ -132,12 +158,14 @@ bool cadastrarContaCorrente(std::vector<std::unique_ptr<Conta>>& contas) {
         return true;
     }
 
-    contas.push_back(std::make_unique<ContaCorrente>(numero, titular, limite));
+    contas.push_back({numero, std::make_unique<ContaCorrente>(numero, titular, limite)});
+    registrar(historico, numero,
+              "cadastro de conta corrente (limite " + formatarValor(limite) + ")");
     std::cout << "Conta corrente cadastrada.\n";
     return true;
 }
 
-bool cadastrarContaPoupanca(std::vector<std::unique_ptr<Conta>>& contas) {
+bool cadastrarContaPoupanca(Contas& contas, Historico& historico) {
     std::string numero;
     std::string titular;
     double taxa;
@@ -155,16 +183,20 @@ bool cadastrarContaPoupanca(std::vector<std::unique_ptr<Conta>>& contas) {
         return true;
     }
 
-    contas.push_back(std::make_unique<ContaPoupanca>(numero, titular, taxa));
+    contas.push_back({numero, std::make_unique<ContaPoupanca>(numero, titular, taxa)});
+    registrar(historico, numero, "cadastro de conta poupanca (taxa " + formatarValor(taxa) + ")");
     std::cout << "Conta poupanca cadastrada.\n";
     return true;
 }
 
-bool executarOperacao(int opcao, const std::vector<std::unique_ptr<Conta>>& contas) {
-    Conta* conta = selecionarConta(contas);
-    if (conta == nullptr) {
+bool executarOperacao(int opcao, Contas& contas, Historico& historico) {
+    ContaCadastrada* selecionada = selecionarConta(contas);
+    if (selecionada == nullptr) {
         return static_cast<bool>(std::cin);
     }
+
+    Conta& conta = *selecionada->conta;
+    const std::string& numero = selecionada->numero;
 
     if (opcao == 3) {
         double valor;
@@ -173,56 +205,64 @@ bool executarOperacao(int opcao, const std::vector<std::unique_ptr<Conta>>& cont
         }
         if (valor <= 0.0) {
             std::cout << "O valor deve ser positivo.\n";
+            registrar(historico, numero,
+                      "deposito de " + formatarValor(valor) + " recusado (valor invalido)");
             return true;
         }
-        try {
-            conta->depositar(valor);
-            std::cout << "Deposito realizado. Saldo atual: "
-                      << conta->consultarSaldo() << '\n';
-        } catch (const std::overflow_error& erro) {
-            std::cout << "Nao foi possivel realizar o deposito: "
-                      << erro.what() << '\n';
-        }
+        conta.depositar(valor);
+        std::cout << "Deposito realizado. Saldo atual: " << conta.consultarSaldo() << '\n';
+        registrar(historico, numero,
+                  "deposito de " + formatarValor(valor) +
+                  " (saldo: " + formatarValor(conta.consultarSaldo()) + ")");
     } else if (opcao == 4) {
         double valor;
         if (!lerDouble("Valor do saque: ", valor)) {
             return false;
         }
-        if (conta->sacar(valor)) {
-            std::cout << "Saque realizado. Saldo atual: "
-                      << conta->consultarSaldo() << '\n';
+        if (conta.sacar(valor)) {
+            std::cout << "Saque realizado. Saldo atual: " << conta.consultarSaldo() << '\n';
+            registrar(historico, numero,
+                      "saque de " + formatarValor(valor) +
+                      " (saldo: " + formatarValor(conta.consultarSaldo()) + ")");
         } else {
             std::cout << "Saque recusado. Verifique o valor e o saldo/limite.\n";
+            registrar(historico, numero,
+                      "saque de " + formatarValor(valor) +
+                      " recusado (saldo: " + formatarValor(conta.consultarSaldo()) + ")");
         }
     } else if (opcao == 5) {
-        std::cout << "Saldo atual: " << conta->consultarSaldo() << '\n';
+        std::cout << "Saldo atual: " << conta.consultarSaldo() << '\n';
+        registrar(historico, numero,
+                  "consulta de saldo (saldo: " + formatarValor(conta.consultarSaldo()) + ")");
     } else if (opcao == 6) {
-        auto* poupanca = dynamic_cast<ContaPoupanca*>(conta);
+        auto* poupanca = dynamic_cast<ContaPoupanca*>(&conta);
         if (poupanca == nullptr) {
             std::cout << "A aplicacao de juros so e permitida na poupanca.\n";
+            registrar(historico, numero, "aplicacao de juros recusada (nao e poupanca)");
         } else {
-            try {
-                poupanca->aplicarJuros();
-                std::cout << "Juros aplicados. Saldo atual: "
-                          << poupanca->consultarSaldo() << '\n';
-            } catch (const std::overflow_error& erro) {
-                std::cout << "Nao foi possivel aplicar os juros: "
-                          << erro.what() << '\n';
-            }
+            const double saldoAnterior = poupanca->consultarSaldo();
+            poupanca->aplicarJuros();
+            const double rendimento = poupanca->consultarSaldo() - saldoAnterior;
+            std::cout << "Juros aplicados. Saldo atual: " << poupanca->consultarSaldo() << '\n';
+            registrar(historico, numero,
+                      "aplicacao de juros de " + formatarValor(rendimento) +
+                      " (saldo: " + formatarValor(poupanca->consultarSaldo()) + ")");
         }
-    } else if (opcao == 7) {
-        conta->exibirHistorico();
     } else if (opcao == 8) {
-        conta->exibirDados();
+        conta.exibirDados();
+        registrar(historico, numero, "exibicao de dados da conta");
     }
 
     return true;
 }
 
-} // namespace
+}
 
 int main() {
-    std::vector<std::unique_ptr<Conta>> contas;
+    std::cout << std::fixed << std::setprecision(2);
+
+    Contas contas;
+    Historico historico;
     int opcao;
 
     while (true) {
@@ -234,15 +274,17 @@ int main() {
             break;
         }
         if (opcao == 1) {
-            if (!cadastrarContaCorrente(contas)) {
+            if (!cadastrarContaCorrente(contas, historico)) {
                 break;
             }
         } else if (opcao == 2) {
-            if (!cadastrarContaPoupanca(contas)) {
+            if (!cadastrarContaPoupanca(contas, historico)) {
                 break;
             }
-        } else if (opcao >= 3 && opcao <= 8) {
-            if (!executarOperacao(opcao, contas)) {
+        } else if (opcao == 7) {
+            exibirHistorico(historico);
+        } else if ((opcao >= 3 && opcao <= 6) || opcao == 8) {
+            if (!executarOperacao(opcao, contas, historico)) {
                 break;
             }
         } else {
