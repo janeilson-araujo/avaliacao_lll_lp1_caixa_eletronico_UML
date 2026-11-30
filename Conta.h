@@ -2,6 +2,9 @@
 #define CONTA_H
 
 #include <string>
+#include <vector>
+
+#include "Transacao.h"
 
 class Conta {
 public:
@@ -11,15 +14,18 @@ public:
     void depositar(double valor);
     virtual bool sacar(double valor) = 0;
     double consultarSaldo() const noexcept;
+    const std::vector<Transacao>& consultarHistorico() const noexcept;
+    void exibirHistorico() const;
     virtual void exibirDados() const;
 
 protected:
-    void alterarSaldo(double variacao);
+    void alterarSaldo(double variacao, const std::string& operacao, double valor);
 
 private:
     std::string numero;
     std::string titular;
     double saldo;
+    std::vector<Transacao> historico;
 };
 
 #endif

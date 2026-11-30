@@ -16,7 +16,8 @@ ContaPoupanca::ContaPoupanca(
 }
 
 void ContaPoupanca::aplicarJuros() {
-    alterarSaldo(consultarSaldo() * taxaJuros);
+    const double juros = consultarSaldo() * taxaJuros;
+    alterarSaldo(juros, "Aplicacao de juros", juros);
 }
 
 bool ContaPoupanca::sacar(double valor) {
@@ -24,7 +25,7 @@ bool ContaPoupanca::sacar(double valor) {
         return false;
     }
 
-    alterarSaldo(-valor);
+    alterarSaldo(-valor, "Saque", valor);
     return true;
 }
 

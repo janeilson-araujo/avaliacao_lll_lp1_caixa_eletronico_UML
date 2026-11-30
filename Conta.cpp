@@ -12,11 +12,24 @@ void Conta::depositar(double valor) {
         throw std::invalid_argument("O valor do deposito deve ser positivo.");
     }
 
-    alterarSaldo(valor);
+    alterarSaldo(valor, "Deposito", valor);
 }
 
 double Conta::consultarSaldo() const noexcept {
     return saldo;
+}
+
+const std::vector<Transacao>& Conta::consultarHistorico() const noexcept {
+    return historico;
+}
+
+void Conta::exibirHistorico() const {
+    std::cout << "Historico de transacoes:\n";
+    for (const Transacao& transacao : historico) {
+        std::cout << "- " << transacao.operacao
+                  << ": " << transacao.valor
+                  << " (saldo: " << transacao.saldoAposOperacao << ")\n";
+    }
 }
 
 void Conta::exibirDados() const {
@@ -25,10 +38,17 @@ void Conta::exibirDados() const {
               << "Saldo: " << saldo << '\n';
 }
 
-void Conta::alterarSaldo(double variacao) {
-    if (!std::isfinite(variacao) || !std::isfinite(saldo + variacao)) {
+void Conta::alterarSaldo(
+    double variacao,
+    const std::string& operacao,
+    double valor
+) {
+    const double novoSaldo = saldo + variacao;
+    if (!std::isfinite(variacao) || !std::isfinite(valor) ||
+        valor < 0.0 || !std::isfinite(novoSaldo)) {
         throw std::overflow_error("A operacao resultaria em um saldo invalido.");
     }
 
-    saldo += variacao;
+    historico.push_back({operacao, valor, novoSaldo});
+    saldo = novoSaldo;
 }

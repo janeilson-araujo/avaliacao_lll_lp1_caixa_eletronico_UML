@@ -25,7 +25,7 @@ bool ContaCorrente::sacar(double valor) {
         return false;
     }
 
-    alterarSaldo(-valor);
+    alterarSaldo(-valor, "Saque", valor);
     return true;
 }
 
