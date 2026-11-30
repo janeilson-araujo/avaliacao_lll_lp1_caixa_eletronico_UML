@@ -15,6 +15,14 @@ void Conta::depositar(double valor) {
     alterarSaldo(valor, "Deposito", valor);
 }
 
+const std::string& Conta::consultarNumero() const noexcept {
+    return numero;
+}
+
+const std::string& Conta::consultarTitular() const noexcept {
+    return titular;
+}
+
 double Conta::consultarSaldo() const noexcept {
     return saldo;
 }

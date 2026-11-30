@@ -13,6 +13,8 @@ public:
 
     void depositar(double valor);
     virtual bool sacar(double valor) = 0;
+    const std::string& consultarNumero() const noexcept;
+    const std::string& consultarTitular() const noexcept;
     double consultarSaldo() const noexcept;
     const std::vector<Transacao>& consultarHistorico() const noexcept;
     void exibirHistorico() const;
